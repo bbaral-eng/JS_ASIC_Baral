@@ -11,3 +11,8 @@ test/sim_build
 test/__pycache__/
 test/results.xml
 test/gate_level_netlist.v
+JS_ASIC.venv/
+docs/internal_notes.md
+docs/RP2040Datasheet.pdf
+test/results_*.xml
+docs/gameplan.md

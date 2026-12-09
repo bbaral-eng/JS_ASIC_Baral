@@ -30,11 +30,15 @@ jobs:
           make
           # make will return success even if the tests fail, so check results.xml for failed tests
           python -m cocotb_tools.check_results results.xml
+          COCOTB_RESULTS_FILE=results_port.xml make -B TOPLEVEL=timed_port COCOTB_TEST_MODULES=test_timed_port
+          python -m cocotb_tools.check_results results_port.xml
 
       - name: Test Summary
         uses: test-summary/action@v2.4
         with:
-          paths: "test/results.xml"
+          paths: |
+            test/results.xml
+            test/results_port.xml
         if: always()
 
       - name: upload waveform and test results
@@ -45,4 +49,5 @@ jobs:
           path: |
             test/tb.fst
             test/results.xml
+            test/results_port.xml
             test/output/*
