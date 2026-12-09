@@ -15,7 +15,8 @@ async def test_reset(dut):
     dut.uio_in.value = 0
     dut.rst_n.value = 0
 
-    await RisingEdge(dut.clk)
+    for _ in range(10):
+        await RisingEdge(dut.clk)
     await FallingEdge(dut.clk)
 
     dut.rst_n.value = 1
