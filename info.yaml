@@ -8,7 +8,7 @@ project:
   clock_hz:     50000000       # Clock frequency in Hz (or 0 if not applicable)
 
   # How many tiles your design occupies? A single tile is about 202x155 uM.
-  tiles: "1x1"          # Valid values: 1x1, 1x2, 2x2, 3x2, 4x2, 6x2, 8x2, 3x4, 4x4, 5x4, 6x4 or 8x4
+  tiles: "8x4"          # Valid values: 1x1, 1x2, 2x2, 3x2, 4x2, 6x2, 8x2, 3x4, 4x4, 5x4, 6x4 or 8x4
 
   # Your top module name must start with "tt_um_". Make it unique by including your github username:
   top_module:  "tt_um_bbaral_eng_protocol_emulator"
@@ -21,39 +21,41 @@ project:
     - "pin_in.v"
     - "timer.v"
     - "timed_port.v"
+    - "pin_ctrl.v"
+    - "host_stub.v"
 
 # The pinout of your project. Leave unused pins blank. DO NOT delete or add any pins.
 # This section is for the datasheet/website. Use descriptive names (e.g., RX, TX, MOSI, SCL, SEG_A, etc.).
 pinout:
   # Inputs
-  ui[0]: ""
-  ui[1]: ""
-  ui[2]: ""
-  ui[3]: ""
-  ui[4]: ""
-  ui[5]: ""
-  ui[6]: ""
-  ui[7]: ""
+  ui[0]: "host CS (low = selected)"
+  ui[1]: "host SCK"
+  ui[2]: "host MOSI"
+  ui[3]: "in pin 8"
+  ui[4]: "in pin 9"
+  ui[5]: "in pin 10"
+  ui[6]: "in pin 11"
+  ui[7]: "in pin 12"
 
   # Outputs
-  uo[0]: ""
-  uo[1]: ""
-  uo[2]: ""
-  uo[3]: ""
-  uo[4]: ""
-  uo[5]: ""
-  uo[6]: ""
-  uo[7]: ""
+  uo[0]: "host MISO"
+  uo[1]: "host IRQ (unused, 0)"
+  uo[2]: "out pin 8"
+  uo[3]: "out pin 9"
+  uo[4]: "out pin 10"
+  uo[5]: "out pin 11"
+  uo[6]: "out pin 12"
+  uo[7]: "out pin 13"
 
   # Bidirectional pins
-  uio[0]: ""
-  uio[1]: ""
-  uio[2]: ""
-  uio[3]: ""
-  uio[4]: ""
-  uio[5]: ""
-  uio[6]: ""
-  uio[7]: ""
+  uio[0]: "pin 0 (in / out / open-drain)"
+  uio[1]: "pin 1 (in / out / open-drain)"
+  uio[2]: "pin 2 (in / out / open-drain)"
+  uio[3]: "pin 3 (in / out / open-drain)"
+  uio[4]: "pin 4 (in / out / open-drain)"
+  uio[5]: "pin 5 (in / out / open-drain)"
+  uio[6]: "pin 6 (in / out / open-drain)"
+  uio[7]: "pin 7 (in / out / open-drain)"
 
 # Do not change!
 yaml_version: 6

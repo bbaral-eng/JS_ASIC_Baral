@@ -1,6 +1,10 @@
 # Verification
 
-cocotb + Icarus. From `test/`:
+cocotb + Icarus. From `test/`.
+
+## Whole chip
+
+`make -B` (`test.py`). Real pins only, so it also runs on the gate-level netlist. Settings and jobs go in through the temporary host stand-in (`host_stub.v`): <code>ui[0]</code> CS, <code>ui[1]</code> SCK, <code>ui[2]</code> MOSI, <code>uo[0]</code> MISO; 24-bit frame = field (5), port (3), value (16), written when CS rises.
 
 <table>
   <thead>
@@ -15,13 +19,119 @@ cocotb + Icarus. From `test/`:
       <td>All outputs 0 after reset</td>
     </tr>
     <tr>
-      <td><code>test_port_drive_on_time</code></td>
-      <td>Armed at <code>now</code> = 40 for <code>T</code> = 100 &rarr; pin rises at <code>now</code> = 101, not before</td>
+      <td><code>test_drive_on_time_on_chosen_pin</code></td>
+      <td>Port 3 &rarr; pin 10, DRIVE at <code>T</code> = 2000 &rarr; <code>uo[4]</code> rises at <code>now</code> = 2001; no other pin moves</td>
     </tr>
     <tr>
-      <td><code>test_port_drive_late_arm</code></td>
-      <td>Armed at <code>now</code> &asymp; 150 for <code>T</code> = 100 &rarr; fires within 4 clocks</td>
+      <td><code>test_uart_tx_frame_on_uo</code></td>
+      <td>Port 1 &rarr; pin 8, 10-bit UART frame (<code>0xB2</code>), period 16 &rarr; every bit right mid-bit; holds stop bit</td>
     </tr>
+    <tr>
+      <td><code>test_group_of_4_on_uio</code></td>
+      <td><code>width</code> 2 at pin 4 &rarr; <code>0b1010</code> on <code>uio[7:4]</code> on the same clock, all 4 enabled</td>
+    </tr>
+    <tr>
+      <td><code>test_same_t_two_ports_same_clock</code></td>
+      <td>Ports 0 and 5, same <code>T</code>, pins 9 and 13 &rarr; both rise at <code>T</code> + 1</td>
+    </tr>
+    <tr>
+      <td><code>test_i2c_open_drain_and_second_port_reads_sda</code></td>
+      <td>Port 0 open-drain on pin 2: 0 &rarr; pulls low, 1 &rarr; lets go; port 1 SHIFT_IN on the same pin hears 0 then 1 (read back over MISO)</td>
+    </tr>
+    <tr>
+      <td><code>test_spi_in_clocked_by_trig_sel_pin</code></td>
+      <td>Port 4: data pin 10, <code>trig_sel</code> pin 9, rising edges &rarr; <code>0xA5</code> MSB-first</td>
+    </tr>
+  </tbody>
+</table>
+
+## Pin layer
+
+`make -B TOPLEVEL=pin_ctrl COCOTB_TEST_MODULES=test_pin_ctrl`
+
+<table>
+  <thead>
+    <tr>
+      <th align="left">Test</th>
+      <th align="left">Checks</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>test_nothing_driven_by_default</code></td>
+      <td><code>out_en</code> = 0 everywhere &rarr; no pin driven</td>
+    </tr>
+    <tr>
+      <td><code>test_one_pin_on_uo</code></td>
+      <td>Pin 9 &rarr; <code>uo_pins[1]</code>; only bit 0 counts at width 0</td>
+    </tr>
+    <tr>
+      <td><code>test_one_pin_on_uio</code></td>
+      <td>Pin 3 &rarr; <code>uio[3]</code>; driving 0 still enables the pin</td>
+    </tr>
+    <tr>
+      <td><code>test_group_of_4_adjacent_pins</code></td>
+      <td><code>width</code> 2 at pin 4 &rarr; pins 4&ndash;7</td>
+    </tr>
+    <tr>
+      <td><code>test_group_of_8_crosses_uio_into_uo</code></td>
+      <td><code>width</code> 3 at pin 4 &rarr; pins 4&ndash;7 (<code>uio</code>) and 8&ndash;11 (<code>uo</code>)</td>
+    </tr>
+    <tr>
+      <td><code>test_group_cut_off_past_pin_13</code></td>
+      <td>8 pins from pin 12 &rarr; only 12, 13</td>
+    </tr>
+    <tr>
+      <td><code>test_highest_port_wins_a_shared_pin</code></td>
+      <td>Ports 2 and 5 on pin 3 &rarr; port 5</td>
+    </tr>
+    <tr>
+      <td><code>test_two_ports_on_neighbour_pins</code></td>
+      <td>Ports on pins 8 and 9 both drive</td>
+    </tr>
+    <tr>
+      <td><code>test_open_drain_pulls_low_or_lets_go</code></td>
+      <td>0 &rarr; enabled, low; 1 &rarr; not enabled; normal neighbour unaffected</td>
+    </tr>
+    <tr>
+      <td><code>test_open_drain_ignored_on_uo</code></td>
+      <td><code>uo</code> pins can't let go: open-drain port on pin 10 pushes</td>
+    </tr>
+    <tr>
+      <td><code>test_pin_level_slides_from_in_start</code></td>
+      <td><code>in_start</code> 9 &rarr; bit 0 = pin 9 &hellip; bit 3 = pin 12, rest 0</td>
+    </tr>
+    <tr>
+      <td><code>test_two_ports_read_one_pin</code></td>
+      <td>I2C: driving port and a second port both hear pin 2</td>
+    </tr>
+    <tr>
+      <td><code>test_trig_in_follows_trig_sel</code></td>
+      <td><code>trig_in</code> = the <code>trig_sel</code> pin, <code>ui</code> and <code>uio</code></td>
+    </tr>
+    <tr>
+      <td><code>test_host_pins_never_reach_ports</code></td>
+      <td><code>ui[2:0]</code> never reach a port</td>
+    </tr>
+    <tr>
+      <td><code>test_random_against_model</code></td>
+      <td>400 random setups vs a Python model: every output, level, trigger</td>
+    </tr>
+  </tbody>
+</table>
+
+## Timed port
+
+`make -B TOPLEVEL=timed_port COCOTB_TEST_MODULES=test_timed_port`
+
+<table>
+  <thead>
+    <tr>
+      <th align="left">Test</th>
+      <th align="left">Checks</th>
+    </tr>
+  </thead>
+  <tbody>
     <tr>
       <td><code>test_shift_out_uart_frame</code></td>
       <td>10-bit UART frame (byte <code>0xB2</code>), period 8 &rarr; every bit on the pin for exactly its 8 clocks; pin holds stop bit after</td>

@@ -32,6 +32,8 @@ jobs:
           python -m cocotb_tools.check_results results.xml
           COCOTB_RESULTS_FILE=results_port.xml make -B TOPLEVEL=timed_port COCOTB_TEST_MODULES=test_timed_port
           python -m cocotb_tools.check_results results_port.xml
+          COCOTB_RESULTS_FILE=results_pin.xml make -B TOPLEVEL=pin_ctrl COCOTB_TEST_MODULES=test_pin_ctrl
+          python -m cocotb_tools.check_results results_pin.xml
 
       - name: Test Summary
         uses: test-summary/action@v2.4
@@ -39,6 +41,7 @@ jobs:
           paths: |
             test/results.xml
             test/results_port.xml
+            test/results_pin.xml
         if: always()
 
       - name: upload waveform and test results
@@ -50,4 +53,5 @@ jobs:
             test/tb.fst
             test/results.xml
             test/results_port.xml
+            test/results_pin.xml
             test/output/*
