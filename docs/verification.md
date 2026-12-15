@@ -4,7 +4,7 @@ cocotb + Icarus. From `test/`.
 
 ## Whole chip
 
-`make -B` (`test.py`). Real pins only, so it also runs on the gate-level netlist. Settings and jobs go in through the temporary host stand-in (`host_stub.v`): <code>ui[0]</code> CS, <code>ui[1]</code> SCK, <code>ui[2]</code> MOSI, <code>uo[0]</code> MISO; 24-bit frame = field (5), port (3), value (16), written when CS rises.
+`make -B` (`test.py`). Real pins only, so it also runs on the gate-level netlist. Programs and settings go in through the temporary host stand-in (`host_stub.v`); the programs then do the work.
 
 <table>
   <thead>
@@ -19,12 +19,28 @@ cocotb + Icarus. From `test/`.
       <td>All outputs 0 after reset</td>
     </tr>
     <tr>
-      <td><code>test_drive_on_time_on_chosen_pin</code></td>
-      <td>Port 3 &rarr; pin 10, DRIVE at <code>T</code> = 2000 &rarr; <code>uo[4]</code> rises at <code>now</code> = 2001; no other pin moves</td>
+      <td><code>test_program_loads_and_reads_back</code></td>
+      <td>4 words written to slots 508&ndash;511 read back the same; nothing runs before <code>run</code></td>
     </tr>
     <tr>
-      <td><code>test_uart_tx_frame_on_uo</code></td>
-      <td>Port 1 &rarr; pin 8, 10-bit UART frame (<code>0xB2</code>), period 16 &rarr; every bit right mid-bit; holds stop bit</td>
+      <td><code>test_4_programs_run_and_report</code></td>
+      <td>4 programs at once: one sets a flag another waits for, one hits a bad instruction, one loops; <code>halted</code>, <code>fault</code>, <code>flags</code> right</td>
+    </tr>
+    <tr>
+      <td><code>test_drive_on_time_on_chosen_pin</code></td>
+      <td>Program arms port 3 &rarr; pin 10 rises at <code>T</code> + 1; no other pin moves</td>
+    </tr>
+    <tr>
+      <td><code>test_uart_tx_115200_from_a_program</code></td>
+      <td>3 bytes at 434 clocks per bit, received like a real UART; frames exactly 4340 clocks apart; never <code>late</code></td>
+    </tr>
+    <tr>
+      <td><code>test_2_uarts_and_a_busy_program</code></td>
+      <td>2 programs send at 2 different speeds. A busy third and a fourth that touches another's port (fault) move no edge</td>
+    </tr>
+    <tr>
+      <td><code>test_stop_puts_pins_back_to_idle</code></td>
+      <td><code>run</code> = 0 in the middle of a frame &rarr; line goes back to 1 and stays</td>
     </tr>
     <tr>
       <td><code>test_group_of_4_on_uio</code></td>
@@ -32,18 +48,145 @@ cocotb + Icarus. From `test/`.
     </tr>
     <tr>
       <td><code>test_same_t_two_ports_same_clock</code></td>
-      <td>Ports 0 and 5, same <code>T</code>, pins 9 and 13 &rarr; both rise at <code>T</code> + 1</td>
+      <td>2 programs, 2 ports, same <code>T</code> &rarr; pins 9 and 13 both rise at <code>T</code> + 1</td>
     </tr>
     <tr>
       <td><code>test_i2c_open_drain_and_second_port_reads_sda</code></td>
-      <td>Port 0 open-drain on pin 2: 0 &rarr; pulls low, 1 &rarr; lets go; port 1 SHIFT_IN on the same pin hears 0 then 1 (read back over MISO)</td>
+      <td>Port 0 open-drain on pin 2 pulls low, then lets go; the program reads 0, then 1, through port 1 on the same pin</td>
     </tr>
     <tr>
       <td><code>test_spi_in_clocked_by_trig_sel_pin</code></td>
-      <td>Port 4: data pin 10, <code>trig_sel</code> pin 9, rising edges &rarr; <code>0xA5</code> MSB-first</td>
+      <td>Port 4: data pin 10, clock pin 9, rising edges &rarr; <code>0xA5</code> MSB-first; the program reads the same byte</td>
+    </tr>
+    <tr>
+      <td><code>test_square_wave_firmware</code></td>
+      <td><code>square_wave.asm</code> assembled, placed at slot 40, run as program 2 &rarr; pin 8 changes exactly every 5000 clocks</td>
     </tr>
   </tbody>
 </table>
+
+## Firmware
+
+`make -B COCOTB_TEST_MODULES=test_firmware`. The files in `firmware/` on the whole chip, with a model of the other device on the pins. The test plays the FIFOs until they exist, so this can't run on the gate-level netlist.
+
+<table>
+  <thead>
+    <tr>
+      <th align="left">Test</th>
+      <th align="left">Checks</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>uart_tx_sends_with_no_gaps</code></td>
+      <td>6 bytes exactly 4340 clocks apart, then one more after a pause; never <code>late</code></td>
+    </tr>
+    <tr>
+      <td><code>uart_rx_hears_fast_slow_and_broken_senders</code></td>
+      <td>Senders at normal speed, 3% fast, 3% slow; a frame without a stop bit is dropped, sets flag 3, the next one arrives</td>
+    </tr>
+    <tr>
+      <td><code>uart_both_ways_at_once</code></td>
+      <td>TX and RX as 2 programs at the same time</td>
+    </tr>
+    <tr>
+      <td><code>spi_controller_talks_to_a_device</code></td>
+      <td>5 bytes each way; CS high at rest; exactly 8 SCK pulses, 8 clocks apart</td>
+    </tr>
+    <tr>
+      <td><code>i2c_write_to_a_device</code></td>
+      <td>Bus quiet during setup; START, address, data, STOP; no answer &rarr; STOP, flag 0, next message fine. Again with a device that holds SCL low 700 clocks after every fall</td>
+    </tr>
+  </tbody>
+</table>
+
+## Assembler
+
+`python -m pytest test_asm.py`. No simulator.
+
+<table>
+  <thead>
+    <tr>
+      <th align="left">Test</th>
+      <th align="left">Checks</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>test_all_65536_words_come_back_the_same</code></td>
+      <td>Every word &rarr; text &rarr; same word. Bad instructions are exactly the ones the decoder calls bad</td>
+    </tr>
+    <tr>
+      <td><code>test_worked_out_by_hand</code></td>
+      <td>30 instructions against words worked out from the table in <code>isa.md</code></td>
+    </tr>
+    <tr>
+      <td><code>test_labels_..., test_set_..., test_names_..., test_port_lines, test_hex_...</code></td>
+      <td>Labels both directions and at another start slot, <code>SET</code> size, names and math, <code>.port</code>, <code>.hex</code></td>
+    </tr>
+    <tr>
+      <td><code>test_clear_..., test_errors_...</code></td>
+      <td>30 kinds of mistake: the right message, every bad line named</td>
+    </tr>
+    <tr>
+      <td><code>test_every_firmware_file_assembles</code></td>
+      <td>All of <code>firmware/</code>, and together they fit in 512 slots</td>
+    </tr>
+  </tbody>
+</table>
+
+## CPU
+
+`make -B TOPLEVEL=cpu COCOTB_TEST_MODULES=test_cpu`. The test plays the host, timer, pins, FIFOs and ports.
+
+<table>
+  <thead>
+    <tr>
+      <th align="left">Test</th>
+      <th align="left">Checks</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>random_programs_match_the_model</code></td>
+      <td>4 programs of random instructions with random inputs, compared every clock with the same CPU written in Python; all 16 types run</td>
+    </tr>
+    <tr>
+      <td><code>host_...</code></td>
+      <td>Host loads, reads back; host using the SRAM while programs run breaks nothing</td>
+    </tr>
+    <tr>
+      <td><code>every_program_..., shared_program_..., waiting_program_...</code></td>
+      <td>First instruction runs; own registers; a waiting program never slows another</td>
+    </tr>
+    <tr>
+      <td><code>stop_...</code></td>
+      <td>Stop acts at once, restart begins at <code>start</code>; stop and fault quiet only that program's ports</td>
+    </tr>
+    <tr>
+      <td><code>data_instructions, branches_both_ways</code></td>
+      <td>Constants, math, compare; every <code>BR</code> condition taken and not taken</td>
+    </tr>
+    <tr>
+      <td><code>wait_..., slow_time_units</code></td>
+      <td>Every <code>WAIT</code> kind waits and goes on; time across the wrap; scales 0&ndash;7</td>
+    </tr>
+    <tr>
+      <td><code>pull_..., push_..., two_programs_...</code></td>
+      <td>One number per <code>PULL</code>; <code>PUSH</code> to self and others; 2 programs pass numbers both ways</td>
+    </tr>
+    <tr>
+      <td><code>port_..., program_cancels_...</code></td>
+      <td><code>PSET</code>, <code>PARM</code>, <code>PGET</code>, control on all 8 ports; <code>PARM</code> waits while full</td>
+    </tr>
+    <tr>
+      <td><code>another_programs_port_..., bad_instruction_...</code></td>
+      <td>Fault: nothing done, program stays on that instruction</td>
+    </tr>
+  </tbody>
+</table>
+
+Its parts alone: <code>test_pc</code> (<code>TOPLEVEL=tb_pc</code>), <code>test_alu</code>, <code>test_regfile</code>, <code>test_decoder</code> (all 65536 instructions), <code>test_program_sram</code>.
 
 ## Pin layer
 
@@ -247,6 +390,10 @@ cocotb + Icarus. From `test/`.
     <tr>
       <td><code>test_cancel_frees_a_stuck_capture</code></td>
       <td>CAPTURE on a quiet line + queued DRIVE; <code>cancel</code> empties both, DRIVE never fires, next arm works; <code>busy</code> follows</td>
+    </tr>
+    <tr>
+      <td><code>test_cancel_returns_pins_to_idle</code></td>
+      <td><code>cancel</code> in the middle of a <code>SHIFT_OUT</code>; pins go to <code>idle</code> and stay there</td>
     </tr>
     <tr>
       <td><code>test_overrun_set_only_when_result_unread</code></td>

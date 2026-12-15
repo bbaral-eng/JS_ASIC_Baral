@@ -9,6 +9,18 @@ module host_stub (
     input  wire         mosi,
     output wire         miso,
 
+    output reg          host_en,
+    output reg          host_we,
+    output reg  [8:0]   host_addr,
+    output reg  [15:0]  host_wdata,
+    input  wire [15:0]  host_rdata,
+    output reg  [35:0]  start,
+    output reg  [3:0]   run,
+    output reg  [15:0]  port_owner,
+    input  wire [3:0]   flags,
+    input  wire [3:0]   halted,
+    input  wire [3:0]   fault,
+
     input  wire [127:0] rx_data,
     input  wire [7:0]   busy,
     input  wire [7:0]   full,
@@ -16,17 +28,8 @@ module host_stub (
     input  wire [7:0]   late,
     input  wire [7:0]   overrun,
 
-    output reg  [127:0] t,
-    output reg  [127:0] data,
-    output reg  [127:0] period,
     output reg  [15:0]  mode,
-    output reg  [39:0]  count,
     output reg  [7:0]   msb_first,
-    output reg  [7:0]   arm,
-    output reg  [7:0]   cancel,
-    output reg  [7:0]   rx_read,
-    output reg  [7:0]   flag_clr,
-
     output reg  [31:0]  out_start,
     output reg  [31:0]  in_start,
     output reg  [31:0]  trig_sel,
@@ -43,6 +46,7 @@ module host_stub (
     reg [15:0] shift_out;
     reg        sck_last;
     reg        cs_last;
+    reg        reading;
 
     wire        sck_rise = sck & ~sck_last & ~cs_n;
     wire        cs_rise  = cs_n & ~cs_last;
@@ -58,16 +62,16 @@ module host_stub (
             shift_out  <= 16'd0;
             sck_last   <= 1'b0;
             cs_last    <= 1'b1;
-            t          <= 128'd0;
-            data       <= 128'd0;
-            period     <= 128'd0;
+            reading    <= 1'b0;
+            host_en    <= 1'b0;
+            host_we    <= 1'b0;
+            host_addr  <= 9'd0;
+            host_wdata <= 16'd0;
+            start      <= 36'd0;
+            run        <= 4'd0;
+            port_owner <= 16'd0;
             mode       <= 16'd0;
-            count      <= 40'd0;
             msb_first  <= 8'd0;
-            arm        <= 8'd0;
-            cancel     <= 8'd0;
-            rx_read    <= 8'd0;
-            flag_clr   <= 8'd0;
             out_start  <= 32'd0;
             in_start   <= 32'd0;
             trig_sel   <= 32'd0;
@@ -80,10 +84,12 @@ module host_stub (
         end else begin
             sck_last <= sck;
             cs_last  <= cs_n;
-            arm      <= 8'd0;
-            cancel   <= 8'd0;
-            rx_read  <= 8'd0;
-            flag_clr <= 8'd0;
+            host_en  <= 1'b0;
+            host_we  <= 1'b0;
+            reading  <= host_en && !host_we;
+
+            if (host_en) host_addr <= host_addr + 9'd1;
+            if (reading) shift_out <= host_rdata;
 
             if (sck_rise) begin
                 shift_in  <= {shift_in[22:0], mosi};
@@ -92,13 +98,12 @@ module host_stub (
 
             if (cs_rise) begin
                 case (field)
-                    5'd0: t[p*16 +: 16]      <= d;
-                    5'd1: data[p*16 +: 16]   <= d;
-                    5'd2: period[p*16 +: 16] <= d;
+                    5'd0: start[p[1:0]*9 +: 9] <= d[8:0];
+                    5'd1: run                  <= d[3:0];
+                    5'd2: port_owner           <= d;
                     5'd3: begin
-                        mode[p*2 +: 2]  <= d[1:0];
-                        count[p*5 +: 5] <= d[6:2];
-                        msb_first[p]    <= d[7];
+                        mode[p*2 +: 2] <= d[1:0];
+                        msb_first[p]   <= d[7];
                     end
                     5'd4: begin
                         out_start[p*4 +: 4] <= d[3:0];
@@ -113,14 +118,18 @@ module host_stub (
                         trig_mode[p*2 +: 2] <= d[4:3];
                         idle[p*8 +: 8]      <= d[15:8];
                     end
-                    5'd6: begin
-                        arm[p]      <= d[0];
-                        cancel[p]   <= d[1];
-                        rx_read[p]  <= d[2];
-                        flag_clr[p] <= d[3];
+                    5'd6: host_addr <= d[8:0];
+                    5'd7: case (d[1:0])
+                        2'd0:    shift_out <= rx_data[p*16 +: 16];
+                        2'd1:    shift_out <= {11'd0, overrun[p], late[p], ready[p], full[p], busy[p]};
+                        2'd2:    shift_out <= {4'd0, flags, fault, halted};
+                        default: host_en   <= 1'b1;
+                    endcase
+                    5'd8: begin
+                        host_en    <= 1'b1;
+                        host_we    <= 1'b1;
+                        host_wdata <= d;
                     end
-                    5'd7: shift_out <= d[0] ? {11'd0, overrun[p], late[p], ready[p], full[p], busy[p]}
-                                            : rx_data[p*16 +: 16];
                     default: ;
                 endcase
             end

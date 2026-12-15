@@ -538,6 +538,20 @@ async def test_cancel_frees_a_stuck_capture(dut):
 
 
 @cocotb.test()
+async def test_cancel_returns_pins_to_idle(dut):
+    port = Port(dut, idle=0xFF)
+    await port.start()
+    await port.wait_until(20)
+    await port.arm(t=30, data=0, mode=SHIFT_OUT, count=8, period=10)
+    await port.wait_until(50)
+    assert int(dut.pin_out.value) & 1 == 0, "sending 0s"
+    await port.pulse("cancel")
+    assert int(dut.pin_out.value) == 0xFF and int(dut.busy.value) == 0
+    await port.wait_until(150)
+    assert int(dut.pin_out.value) == 0xFF, "nothing left to send"
+
+
+@cocotb.test()
 async def test_overrun_set_only_when_result_unread(dut):
     port = Port(dut)
     await port.start()

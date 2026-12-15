@@ -30,18 +30,27 @@ jobs:
           make
           # make will return success even if the tests fail, so check results.xml for failed tests
           python -m cocotb_tools.check_results results.xml
-          COCOTB_RESULTS_FILE=results_port.xml make -B TOPLEVEL=timed_port COCOTB_TEST_MODULES=test_timed_port
-          python -m cocotb_tools.check_results results_port.xml
-          COCOTB_RESULTS_FILE=results_pin.xml make -B TOPLEVEL=pin_ctrl COCOTB_TEST_MODULES=test_pin_ctrl
-          python -m cocotb_tools.check_results results_pin.xml
+          run_block() {
+            COCOTB_RESULTS_FILE=results_$2.xml make -B TOPLEVEL=$1 COCOTB_TEST_MODULES=$2
+            python -m cocotb_tools.check_results results_$2.xml
+          }
+          run_block timed_port test_timed_port
+          run_block pin_ctrl test_pin_ctrl
+          run_block tb_pc test_pc
+          run_block alu test_alu
+          run_block regfile test_regfile
+          run_block decoder test_decoder
+          run_block program_sram test_program_sram
+          run_block cpu test_cpu
+          run_block tb test_firmware
+          python -m pytest test_asm.py
 
       - name: Test Summary
         uses: test-summary/action@v2.4
         with:
           paths: |
             test/results.xml
-            test/results_port.xml
-            test/results_pin.xml
+            test/results_*.xml
         if: always()
 
       - name: upload waveform and test results
@@ -52,6 +61,5 @@ jobs:
           path: |
             test/tb.fst
             test/results.xml
-            test/results_port.xml
-            test/results_pin.xml
+            test/results_*.xml
             test/output/*

@@ -1,47 +1,18 @@
-# Sample testbench for a Tiny Tapeout project
+# Tests
 
-This is a sample testbench for a Tiny Tapeout project. It uses [cocotb](https://docs.cocotb.org/en/stable/) to drive the DUT and check the outputs.
-See below to get started or for more information, check the [website](https://tinytapeout.com/hdl/testing/).
-
-## Setting up
-
-1. Edit [Makefile](Makefile) and modify `PROJECT_SOURCES` to point to your Verilog files.
-2. Edit [tb.v](tb.v) and replace `tt_um_example` with your module name.
-
-## How to run
-
-To run the RTL simulation:
+[cocotb](https://docs.cocotb.org/en/stable/) + Icarus Verilog. What each test checks: [docs/verification.md](../docs/verification.md).
 
 ```sh
-make -B
+pip install -r requirements.txt
+make -B                                                     # whole chip
+make -B COCOTB_TEST_MODULES=test_firmware                   # the programs in firmware/
+make -B TOPLEVEL=cpu COCOTB_TEST_MODULES=test_cpu           # one block: also timed_port, pin_ctrl, alu, regfile, decoder, program_sram
+make -B TOPLEVEL=tb_pc COCOTB_TEST_MODULES=test_pc          # program counter
+python -m pytest test_asm.py                                # assembler, no simulator
 ```
 
-To run gatelevel simulation, first harden your project and copy `../runs/wokwi/results/final/verilog/gl/{your_module_name}.v` to `gate_level_netlist.v`.
+`make` says success even if a test fails. Look for `FAIL=0`.
 
-Then run:
+GitHub also runs the whole-chip tests on the finished chip's gates (`make -B GATES=yes`).
 
-```sh
-make -B GATES=yes
-```
-
-If you wish to save the waveform in VCD format instead of FST format, edit tb.v to use `$dumpfile("tb.vcd");` and then run:
-
-```sh
-make -B FST=
-```
-
-This will generate `tb.vcd` instead of `tb.fst`.
-
-## How to view the waveform file
-
-Using GTKWave
-
-```sh
-gtkwave tb.fst tb.gtkw
-```
-
-Using Surfer
-
-```sh
-surfer tb.fst
-```
+Waveforms of the last whole-chip run: `gtkwave tb.fst tb.gtkw`

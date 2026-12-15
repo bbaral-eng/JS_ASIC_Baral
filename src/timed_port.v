@@ -16,13 +16,13 @@ module timed_port (
     input  wire [7:0]  pin_level,   // pins / what is currently on pins / for SHIFT_IN and CAPTURE
     input  wire        msb_first,   // CPU / bit order / diff protocols send low/high bit first
     input  wire        trig_in,     // pin / outside clock / edges that step a triggered job
-    input  wire        cancel,      // CPU / 1 cycle-pulse / throws away current + waiting job (frees a stuck CAPTURE)
+    input  wire        cancel,      // CPU / 1 = throw away current + waiting job, pins go to idle / frees a stuck CAPTURE, quiets a stopped program's pins
     input  wire        rx_read,     // CPU / 1 cycle-pulse / CPU took rx_data, sets ready back to 0
     input  wire        flag_clr,    // CPU / 1 cycle-pulse / clears late and overrun
     input  wire [2:0]  scale,       // config / time unit = 2^scale clocks / reaches slow speeds with 16-bit times
     input  wire [1:0]  width,       // config / pins used at once: 1, 2, 4, 8 / sends that many bits side by side on neighboring pins
     input  wire [1:0]  trig_mode,   // config / 0 = time; 1/2/3 = rising/falling/any edge of trig_in / follow another device's clock instead of t
-    input  wire [7:0]  idle,        // config / pin_out level after reset / UART TX must rest at 1
+    input  wire [7:0]  idle,        // config / pin_out level after reset and cancel / UART TX must rest at 1
 
     // outputs                      // to / what it is / why it exists
     output reg  [7:0]  pin_out,     // pins / levels being sent / the signal on the wire
@@ -202,6 +202,7 @@ module timed_port (
             if (cancel) begin                                   
                 armed      <= 1'b0;                             
                 next_armed <= 1'b0;                           
+                pin_out    <= idle;
             end                                                 
         end
     end

@@ -23,6 +23,13 @@ project:
     - "timed_port.v"
     - "pin_ctrl.v"
     - "host_stub.v"
+    - "cpu/cpu.v"
+    - "cpu/pc.v"
+    - "cpu/alu.v"
+    - "cpu/regfile.v"
+    - "cpu/decoder.v"
+    - "cpu/program_sram.v"
+    - "sram_bb.v"
 
 # The pinout of your project. Leave unused pins blank. DO NOT delete or add any pins.
 # This section is for the datasheet/website. Use descriptive names (e.g., RX, TX, MOSI, SCL, SEG_A, etc.).

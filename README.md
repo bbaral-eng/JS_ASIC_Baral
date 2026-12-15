@@ -1,42 +1,45 @@
-![](../../workflows/gds/badge.svg) ![](../../workflows/docs/badge.svg) ![](../../workflows/test/badge.svg) ![](../../workflows/fpga/badge.svg)
+![](../../workflows/gds/badge.svg) ![](../../workflows/docs/badge.svg) ![](../../workflows/test/badge.svg)
 
-# Tiny Tapeout Verilog Project Template
+# Protocol Emulator ASIC
 
-- [Read the documentation for project](docs/info.md)
+A chip that can be reprogrammed after it is made to speak wired protocols (UART, SPI, I2C, ...). A CPU running 4 programs decides *what* to send or receive. 8 timed ports decide *when*, to the exact clock.
 
-## What is Tiny Tapeout?
+Tiny Tapeout, IHP 130 nm CMOS5L, 8x4 tiles, 50 MHz.
 
-Tiny Tapeout is an educational project that aims to make it easier and cheaper than ever to get your digital and analog designs manufactured on a real chip.
+## Status
 
-To learn more and get started, visit https://tinytapeout.com.
+<table>
+  <tbody>
+    <tr><td><strong>Works in simulation</strong></td><td>CPU with its SRAM, 8 timed ports, pin layer, assembler, 5 example programs</td></tr>
+    <tr><td><strong>Not built yet</strong></td><td>FIFOs, final host SPI link + IRQ, logic cells, debug</td></tr>
+  </tbody>
+</table>
 
-## Set up your Verilog project
+## Where things are
 
-1. Add your Verilog files to the `src` folder.
-2. Edit the [info.yaml](info.yaml) and update information about your project, paying special attention to the `source_files` and `top_module` properties. If you are upgrading an existing Tiny Tapeout project, check out our [online info.yaml migration tool](https://tinytapeout.github.io/tt-yaml-upgrade-tool/).
-3. Edit [docs/info.md](docs/info.md) and add a description of your project.
-4. Adapt the testbench to your design. See [test/README.md](test/README.md) for more information.
+<table>
+  <tbody>
+    <tr><td><a href="docs/info.md">docs/info.md</a></td><td>Datasheet page</td></tr>
+    <tr><td><a href="docs/architecture.md">docs/architecture.md</a></td><td>Every block and how it behaves</td></tr>
+    <tr><td><a href="docs/isa.md">docs/isa.md</a></td><td>The 16 instruction types</td></tr>
+    <tr><td><a href="docs/host_interface.md">docs/host_interface.md</a></td><td>How a host loads and starts programs</td></tr>
+    <tr><td><a href="docs/verification.md">docs/verification.md</a></td><td>What every test checks</td></tr>
+    <tr><td><a href="src">src</a></td><td>Verilog. <code>project.v</code> connects everything</td></tr>
+    <tr><td><a href="tools">tools</a></td><td>Assembler</td></tr>
+    <tr><td><a href="firmware">firmware</a></td><td>Example programs</td></tr>
+    <tr><td><a href="test">test</a></td><td>Tests (cocotb + Icarus)</td></tr>
+  </tbody>
+</table>
 
-The GitHub action will automatically build the ASIC files using [LibreLane](https://www.zerotoasiccourse.com/terminology/librelane/).
+## Try it
 
-## Enable GitHub actions to build the results page
+```sh
+pip install -r test/requirements.txt
+python tools/asm.py firmware/uart_tx.asm
+cd test && make -B
+```
 
-- [Enabling GitHub Pages](https://tinytapeout.com/faq/#my-github-action-is-failing-on-the-pages-part)
+## Credits
 
-## Resources
-
-- [FAQ](https://tinytapeout.com/faq/)
-- [Digital design lessons](https://tinytapeout.com/digital_design/)
-- [Learn how semiconductors work](https://tinytapeout.com/siliwiz/)
-- [Join the community](https://tinytapeout.com/discord)
-- [Build your design locally](https://www.tinytapeout.com/guides/local-hardening/)
-
-## What next?
-
-- [Submit your design to the next shuttle](https://app.tinytapeout.com/).
-- Edit [this README](README.md) and explain your design, how it works, and how to test it.
-- Share your project on your social network of choice:
-  - LinkedIn [#tinytapeout](https://www.linkedin.com/search/results/content/?keywords=%23tinytapeout) [@TinyTapeout](https://www.linkedin.com/company/100708654/)
-  - Mastodon [#tinytapeout](https://chaos.social/tags/tinytapeout) [@matthewvenn](https://chaos.social/@matthewvenn)
-  - X (formerly Twitter) [#tinytapeout](https://twitter.com/hashtag/tinytapeout) [@tinytapeout](https://twitter.com/tinytapeout)
-  - Bluesky [@tinytapeout.com](https://bsky.app/profile/tinytapeout.com)
+- SRAM hookup: [Tiny Tapeout's SRAM example](https://github.com/TinyTapeout/ttihp-cmos5l-sram-example)
+- SRAM power files (`odb_stripes.py`, `librelane_plugin_sram_pdn.py`): based on [Ken Pettit's PRISM](https://github.com/kdp1965/ihp-um-janestreet-prism), Apache-2.0
