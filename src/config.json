@@ -69,6 +69,7 @@
   "EXTEND_STRIPES_SRAM_ARRAY_EVERY_OTHER": true,
   "//": "pdngen checks the SRAM's power connections before ExtendPowerStripes makes them, so errors are expected at this stage.",
   "ERROR_ON_PDN_VIOLATIONS": 0,
+  "RUN_IRDROP_REPORT": 0,
 
   "//": "Magic DRC flags many errors inside the SRAM macro (seen in the SG13G2 SRAM projects).",
   "//": "The Tiny Tapeout precheck runs the full KLayout DRC deck on the final GDS instead.",
